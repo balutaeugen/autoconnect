@@ -5,8 +5,8 @@
   "environment": "client",
   "dependencyVersions": {
     "asm": "9.10.1",
-    "fabricLoader": "0.19.3",
-    "spongeMixin": "0.17.3+mixin.0.8.7"
+    "fabricLoader": "0.19.5",
+    "spongeMixin": "0.17.4+mixin.0.8.7"
   },
   "loaders": {
     "fabric": {
@@ -18,9 +18,9 @@
           "minecraftVersions": [
             "26.2"
           ],
-          "modMenu": "20.0.1",
-          "modMenuArtifact": "njXb639R",
-          "modMenuDependency": ">=20.0.1",
+          "modMenu": "20.0.2",
+          "modMenuArtifact": "WdLLrOzD",
+          "modMenuDependency": ">=20.0.2",
           "clothConfig": "26.2.155",
           "clothConfigDependency": ">=26.2.155"
         },
