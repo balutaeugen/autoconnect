@@ -15,6 +15,8 @@ public final class AutoConnectState {
     private static final Logger LOGGER = Logger.getLogger("AutoConnect");
     private static final AutoConnectRetryCounters RETRY_COUNTERS = new AutoConnectRetryCounters();
 
+    private static DisconnectReasonClassifier.Reason lastFailure = DisconnectReasonClassifier.Reason.UNKNOWN;
+    private static String activeAddress = "";
     private static long retryAtMillis = -1L;
     private static boolean connectionAttemptInProgress;
     private static boolean connectedSuccessfully;
@@ -26,6 +28,8 @@ public final class AutoConnectState {
 
     public static void resetAttempts() {
         RETRY_COUNTERS.reset();
+        lastFailure = DisconnectReasonClassifier.Reason.UNKNOWN;
+        activeAddress = "";
         activeAttemptCounter = RETRY_COUNTERS.autoConnect();
         connectionAttemptInProgress = false;
         connectedSuccessfully = false;
@@ -71,6 +75,7 @@ public final class AutoConnectState {
             AutoConnectRetryCounters.AttemptCounter attemptCounter,
             boolean automaticRetryAllowed) {
         activeAttemptCounter = attemptCounter;
+        lastFailure = DisconnectReasonClassifier.Reason.UNKNOWN;
         connectionAttemptInProgress = true;
         connectedSuccessfully = false;
         automaticRetryAllowedForActiveAttempt = automaticRetryAllowed;
@@ -92,6 +97,7 @@ public final class AutoConnectState {
         ServerAddress address = ServerAddress.parseString(target.ip);
         attemptCounter.recordAttempt();
         beginConnectionAttempt(attemptCounter, automaticRetryAllowed);
+        activeAddress = target.ip;
         config.rememberServer(target.ip);
         ConnectScreen.startConnecting(screen, minecraft, address, target, false, null);
         return true;
@@ -107,12 +113,24 @@ public final class AutoConnectState {
         cancelAutomaticRetry();
     }
 
-    public static void markConnectionAttemptFailed() {
+    public static void markConnectionAttemptFailed(Component reason) {
+        if (!connectionAttemptInProgress) {
+            automaticRetryAllowedForActiveAttempt = false;
+            cancelAutomaticRetry();
+            return;
+        }
         connectionAttemptInProgress = false;
+        lastFailure = MinecraftDisconnectReason.classify(reason);
+    }
+
+    private static boolean failureAllowsRetry(AutoConnectConfig config) {
+        return activeAddress.equals(config.connectAddress())
+                && (!config.intelligentRetryEnabled()
+                    || DisconnectReasonClassifier.allowsRetry(lastFailure, config.retryUnknownFailuresEnabled()));
     }
 
     public static void prepareDisconnectedRetry() {
-        if (!automaticRetryAllowedForActiveAttempt) {
+        if (!automaticRetryAllowedForActiveAttempt || !failureAllowsRetry(AutoConnectConfig.get())) {
             cancelAutomaticRetry();
             return;
         }
@@ -123,6 +141,7 @@ public final class AutoConnectState {
             return;
         }
 
+        if (retryAtMillis >= 0L) return;
         retryAtMillis = System.currentTimeMillis() + config.retrySettings().delayMillis(activeAttemptCounter.attempts());
     }
 
@@ -161,6 +180,7 @@ public final class AutoConnectState {
         AutoConnectConfig config = AutoConnectConfig.get();
         return !connectedSuccessfully
                 && automaticRetryAllowedForActiveAttempt
+                && failureAllowsRetry(config)
                 && config.retrySettings().enabled()
                 && canRetry(config, activeAttemptCounter);
     }
@@ -185,7 +205,7 @@ public final class AutoConnectState {
         cancelAutomaticRetry();
 
         AutoConnectConfig config = AutoConnectConfig.get();
-        if (!canRetry(config, activeAttemptCounter)) {
+        if (!failureAllowsRetry(config) || !canRetry(config, activeAttemptCounter)) {
             return false;
         }
 
