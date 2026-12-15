@@ -7,7 +7,7 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath 'net.fabricmc:fabric-loom:1.18.0-alpha.16'
+        classpath 'net.fabricmc:fabric-loom:1.19.7'
     }
 }
 
@@ -27,6 +27,8 @@ configureAutoconnectJava(project)
 def minecraftVersion = stonecutter.current.version
 def minecraftConfig = autoconnectLoaderTarget("fabric", minecraftVersion)
 def dependencyVersions = autoconnectMetadata().dependencyVersions
+// Only the widget rendering bridge differs between the two GUI API generations.
+def guiApi = minecraftVersion in ["26.2", "26.3"] ? "legacy" : "modern"
 
 configurations {
     modMenuRuntime
@@ -61,7 +63,8 @@ sourceSets {
     client {
         java.setSrcDirs([
                 rootProject.file("src/common/java"),
-                rootProject.file("src/fabric/java")
+                rootProject.file("src/fabric/java"),
+                rootProject.file("src/compat/gui-${guiApi}/java")
         ])
         resources.setSrcDirs([])
     }

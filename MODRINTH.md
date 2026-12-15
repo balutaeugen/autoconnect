@@ -18,7 +18,7 @@ AutoConnect does not bypass authentication, whitelists, bans, player limits, ser
 
 ## Compatibility
 
-Current releases support Minecraft **26.2** and **26.3** with **Fabric Loader** only. Minecraft 26.1.x, Forge, NeoForge, and Quilt are no longer supported.
+Current releases support Minecraft **26.2**, **26.3**, and **26.4** with **Fabric Loader** only. Minecraft 26.1.x, Forge, NeoForge, and Quilt are no longer supported.
 
 ## Configuration
 

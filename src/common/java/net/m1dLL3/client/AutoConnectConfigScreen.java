@@ -175,9 +175,9 @@ public class AutoConnectConfigScreen extends Screen {
     }
 
     private AbstractWidget spacer(int height) {
-        AbstractWidget spacer = new AbstractWidget(0, 0, contentWidth(), height, Component.empty()) {
+        AbstractWidget spacer = new GuiRenderCompat.Widget(0, 0, contentWidth(), height, Component.empty()) {
             @Override
-            protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+            protected void extractCompatibleRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
             }
 
             @Override
@@ -212,7 +212,7 @@ public class AutoConnectConfigScreen extends Screen {
         return Component.translatable("text.autoconnect.last_server.value", config.lastServerAddress);
     }
 
-    private final class WrappedTextWidget extends AbstractWidget {
+    private final class WrappedTextWidget extends GuiRenderCompat.Widget {
         private static final int TITLE_COLOR = 0xFFFFFFFF;
         private static final int DESCRIPTION_COLOR = 0xFFA0A0A0;
 
@@ -225,7 +225,7 @@ public class AutoConnectConfigScreen extends Screen {
         }
 
         @Override
-        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        protected void extractCompatibleRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
             if (centered) {
                 graphics.centeredText(font, getMessage(), getX() + getWidth() / 2, getY() + (getHeight() - font.lineHeight) / 2, TITLE_COLOR);
                 return;
@@ -239,7 +239,7 @@ public class AutoConnectConfigScreen extends Screen {
         }
     }
 
-    private final class SettingsScrollArea extends AbstractWidget {
+    private final class SettingsScrollArea extends GuiRenderCompat.Widget {
         private static final int SCROLLBAR_WIDTH = 4;
         private static final int SCROLL_RATE = 18;
 
@@ -256,13 +256,13 @@ public class AutoConnectConfigScreen extends Screen {
         }
 
         @Override
-        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        protected void extractCompatibleRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
             updateContentPosition();
             graphics.enableScissor(getX(), getY(), getRight(), getBottom());
             for (AbstractWidget child : children) {
-                child.visible = child.getBottom() >= getY() && child.getY() <= getBottom();
-                child.extractRenderState(graphics, mouseX, mouseY, partialTick);
-                child.visible = true;
+                if (isChildVisible(child)) {
+                    GuiRenderCompat.renderChild(child, graphics, mouseX, mouseY, partialTick);
+                }
             }
             graphics.disableScissor();
             renderScrollbar(graphics);

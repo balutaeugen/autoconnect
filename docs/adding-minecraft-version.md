@@ -12,6 +12,8 @@ Use `minecraftLabel` for the artifact suffix. If one build supports a range, kee
 
 Fabric projects are created from `settings.gradle`, so no `versions/` directory should be committed manually. Update the active target in `stonecutter.gradle.kts` and the Minecraft defaults in `gradle.properties` when changing the development version.
 
+The version-specific GUI rendering adapters live in `src/compat/gui-legacy/java` (26.2–26.3) and `src/compat/gui-modern/java` (26.4+). `fabric/fabric.gradle` selects exactly one adapter directory per target. Keep shared widgets in `src/common/java`; verify the adapter against any new GUI API changes before adding a target.
+
 ## 2. Refresh generated README content
 
 ```sh
