@@ -42,6 +42,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: ${{ github.event.repository.default_branch }}
           token: ${{ github.token }}
 
       - name: Set up Java
@@ -73,8 +74,9 @@ jobs:
         env:
           EXISTING_BRANCH: ${{ steps.existing-pr.outputs.branch }}
         run: |
-          # Stage only tracked changes, not the updater's log or build output.
-          git add -u
+          # Stage only dependency files, not logs or build output.
+          dependency_files=(gradle/autoconnect-metadata.json gradle/wrapper/gradle-wrapper.properties settings.gradle fabric/fabric.gradle)
+          git add -- "${dependency_files[@]}"
           if git diff --cached --quiet; then
             echo "has_changes=false" >> "$GITHUB_OUTPUT"
             echo "No dependency updates were detected."
@@ -83,9 +85,8 @@ jobs:
 
           if [[ -n "$EXISTING_BRANCH" ]]; then
             git fetch origin "refs/heads/$EXISTING_BRANCH"
-            # Compare only files modified by this dependency update.
-            mapfile -d '' -t changed_files < <(git diff --cached --name-only -z)
-            if git diff --cached --quiet FETCH_HEAD -- "${changed_files[@]}"; then
+            # Compare all updater-managed files, including reverted updates.
+            if git diff --cached --quiet FETCH_HEAD -- "${dependency_files[@]}"; then
               echo "has_changes=false" >> "$GITHUB_OUTPUT"
               echo "The open dependency bump PR already contains these updates."
               exit 0
