@@ -10,6 +10,7 @@ import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.DisconnectionDetails;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -32,6 +33,12 @@ public abstract class DisconnectedScreenMixin extends Screen {
     @Final
     private LinearLayout layout;
 
+    @Shadow @Final
+    private DisconnectionDetails details;
+
+    @Unique
+    private boolean autoConnect$failureRecorded;
+
     @Unique
     private AutoConnectRetryWidget autoConnect$retryMessage;
 
@@ -41,8 +48,9 @@ public abstract class DisconnectedScreenMixin extends Screen {
 
     @Inject(method = "init", at = @At("HEAD"))
     private void markConnectionAttemptFailed(CallbackInfo ci) {
-        if (parent instanceof JoinMultiplayerScreen) {
-            AutoConnectState.markConnectionAttemptFailed();
+        if (parent instanceof JoinMultiplayerScreen && !autoConnect$failureRecorded) {
+            autoConnect$failureRecorded = true;
+            AutoConnectState.markConnectionAttemptFailed(details.reason());
         }
     }
 
@@ -61,8 +69,7 @@ public abstract class DisconnectedScreenMixin extends Screen {
             AutoConnectState.prepareDisconnectedRetry();
             AutoConnectRetryWidget retryMessage = new AutoConnectRetryWidget(
                     AutoConnectState.disconnectedRetryMessage(),
-                    font,
-                    () -> AutoConnectState.tickDisconnectedRetry(multiplayerScreen));
+                    font);
             retryMessage.setMaxWidth(width - 50);
             autoConnect$retryMessage = retryMessage;
             layout.addChild(retryMessage);
@@ -70,14 +77,21 @@ public abstract class DisconnectedScreenMixin extends Screen {
         }
     }
 
-    @Inject(method = "tick", at = @At("HEAD"), require = 0)
-    private void tickAutoConnectRetry(CallbackInfo ci) {
+    @Override
+    public void tick() {
+        super.tick();
         if (parent instanceof JoinMultiplayerScreen multiplayerScreen) {
             AutoConnectState.tickDisconnectedRetry(multiplayerScreen);
             if (autoConnect$retryMessage != null) {
                 autoConnect$retryMessage.refresh();
             }
         }
+    }
+
+    @Override
+    public void removed() {
+        AutoConnectState.cancelAutomaticRetry();
+        super.removed();
     }
 
     @ModifyArg(

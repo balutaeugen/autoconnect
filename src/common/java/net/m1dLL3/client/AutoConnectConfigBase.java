@@ -19,6 +19,9 @@ abstract class AutoConnectConfigBase {
     public int retryDelaySeconds = 3;
 
     public boolean followManualJoins = true;
+    public boolean intelligentRetry = true;
+    public boolean checkServerAvailability = true;
+    public boolean retryUnknownFailures = false;
     public RetrySettings.Backoff backoff = RetrySettings.Backoff.FIXED;
     public int maxRetryDelaySeconds = MAX_RETRY_DELAY_SECONDS;
     List<ServerProfile> profiles = new ArrayList<>();
@@ -32,6 +35,21 @@ abstract class AutoConnectConfigBase {
     RetrySettings retrySettings() {
         ServerProfile profile = profileFor(connectAddress());
         return profile != null && profile.overrideRetrySettings ? profile.retrySettings() : defaultRetrySettings();
+    }
+
+    boolean intelligentRetryEnabled() {
+        ServerProfile profile = profileFor(connectAddress());
+        return profile != null && profile.overrideRetrySettings ? profile.intelligentRetry : intelligentRetry;
+    }
+
+    boolean availabilityCheckEnabled() {
+        ServerProfile profile = profileFor(connectAddress());
+        return profile != null && profile.overrideRetrySettings ? profile.checkServerAvailability : checkServerAvailability;
+    }
+
+    boolean retryUnknownFailuresEnabled() {
+        ServerProfile profile = profileFor(connectAddress());
+        return profile != null && profile.overrideRetrySettings ? profile.retryUnknownFailures : retryUnknownFailures;
     }
 
     ServerProfile profileFor(String address) {
@@ -49,6 +67,9 @@ abstract class AutoConnectConfigBase {
         ServerProfile existing = profileFor(address);
         if (existing != null) return existing;
         ServerProfile profile = new ServerProfile(AutoConnectServerAddress.normalize(address), defaultRetrySettings());
+        profile.intelligentRetry = intelligentRetry;
+        profile.checkServerAvailability = checkServerAvailability;
+        profile.retryUnknownFailures = retryUnknownFailures;
         profiles.add(profile);
         return profile;
     }
