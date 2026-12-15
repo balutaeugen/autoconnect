@@ -81,6 +81,20 @@ class ServerProfileTest {
         assertEquals(300000, new RetrySettings(true, 1000, 300, null, -1).delayMillis(Integer.MAX_VALUE));
     }
 
+    @Test
+    void intelligentRetryCanBeOverriddenPerProfile() {
+        TestConfig config = new TestConfig();
+        ServerProfile profile = config.ensureProfile("example.org");
+        config.serverAddress = profile.address;
+        profile.intelligentRetry = false;
+        profile.retryUnknownFailures = true;
+        assertTrue(config.intelligentRetryEnabled());
+        assertFalse(config.retryUnknownFailuresEnabled());
+        profile.overrideRetrySettings = true;
+        assertFalse(config.intelligentRetryEnabled());
+        assertTrue(config.retryUnknownFailuresEnabled());
+    }
+
     private static final class TestConfig extends AutoConnectConfigBase {
         @Override public void save() {}
     }
