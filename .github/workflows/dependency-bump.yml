@@ -19,51 +19,44 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
-      BUMP_BRANCH: dependency/version-bump
+      BUMP_BRANCH_PREFIX: dependency/version-bump
+      BUMP_BRANCH: dependency/version-bump-${{ github.run_id }}-${{ github.run_attempt }}
       GH_TOKEN: ${{ github.token }}
 
     steps:
-      - name: Check for existing dependency bump PR
+      - name: Find existing dependency bump PR
         id: existing-pr
         shell: bash
         run: |
-          existing_url="$(gh pr list \
+          existing="$(gh pr list \
             --repo "${{ github.repository }}" \
             --state open \
-            --head "$BUMP_BRANCH" \
-            --json url \
-            --jq '.[0].url // ""')"
-
-          if [[ -n "$existing_url" ]]; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "url=$existing_url" >> "$GITHUB_OUTPUT"
-            echo "Open dependency bump PR already exists: $existing_url"
-          else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
-          fi
+            --base "${{ github.event.repository.default_branch }}" \
+            --limit 100 \
+            --json number,headRefName,isCrossRepository,author \
+            --jq '[.[] | select(.isCrossRepository == false and (.author.login == "github-actions[bot]" or .author.login == "app/github-actions") and (.headRefName == env.BUMP_BRANCH_PREFIX or (.headRefName | startswith(env.BUMP_BRANCH_PREFIX + "-"))))] | sort_by(.number) | reverse | .[0] // {}')"
+          echo "number=$(jq -r '.number // empty' <<< "$existing")" >> "$GITHUB_OUTPUT"
+          echo "branch=$(jq -r '.headRefName // empty' <<< "$existing")" >> "$GITHUB_OUTPUT"
 
       - name: Checkout
-        if: steps.existing-pr.outputs.exists != 'true'
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: ${{ github.event.repository.default_branch }}
           token: ${{ github.token }}
 
       - name: Set up Java
-        if: steps.existing-pr.outputs.exists != 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "25"
 
       - name: Set up Python
-        if: steps.existing-pr.outputs.exists != 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.13"
 
       - name: Update dependencies
-        if: steps.existing-pr.outputs.exists != 'true'
         id: update-dependencies
         shell: bash
         run: |
@@ -71,49 +64,55 @@ jobs:
           python .github/actions/dependency-bump/update_dependencies.py --skip-gradle-check | tee dependency-updates.log
 
       - name: Set up Gradle
-        if: steps.existing-pr.outputs.exists != 'true'
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: ${{ steps.update-dependencies.outputs.gradle_version }}
 
       - name: Detect changes
-        if: steps.existing-pr.outputs.exists != 'true'
         id: changes
         shell: bash
+        env:
+          EXISTING_BRANCH: ${{ steps.existing-pr.outputs.branch }}
         run: |
-          if [[ -n "$(git status --porcelain)" ]]; then
-            echo "has_changes=true" >> "$GITHUB_OUTPUT"
-            echo "Dependency updates were detected."
-            git status --short
-          else
+          # Stage only dependency files, not logs or build output.
+          dependency_files=(gradle/autoconnect-metadata.json gradle/wrapper/gradle-wrapper.properties settings.gradle fabric/fabric.gradle)
+          git add -- "${dependency_files[@]}"
+          if git diff --cached --quiet; then
             echo "has_changes=false" >> "$GITHUB_OUTPUT"
             echo "No dependency updates were detected."
+            exit 0
           fi
 
+          if [[ -n "$EXISTING_BRANCH" ]]; then
+            git fetch origin "refs/heads/$EXISTING_BRANCH"
+            # Compare all updater-managed files, including reverted updates.
+            if git diff --cached --quiet FETCH_HEAD -- "${dependency_files[@]}"; then
+              echo "has_changes=false" >> "$GITHUB_OUTPUT"
+              echo "The open dependency bump PR already contains these updates."
+              exit 0
+            fi
+          fi
+
+          echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          git diff --cached --stat
+
       - name: Build release jars
-        if: steps.existing-pr.outputs.exists != 'true' && steps.changes.outputs.has_changes == 'true'
+        if: steps.changes.outputs.has_changes == 'true'
         run: bash .github/scripts/gradle-with-modmenu-fallback.sh buildReleaseJars
 
       - name: Create dependency bump branch
-        if: steps.existing-pr.outputs.exists != 'true' && steps.changes.outputs.has_changes == 'true'
+        if: steps.changes.outputs.has_changes == 'true'
         shell: bash
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B "$BUMP_BRANCH"
-          git add \
-            gradle/autoconnect-metadata.json \
-            gradle/wrapper/gradle-wrapper.properties \
-            gradle.properties \
-            settings.gradle \
-            fabric/fabric.gradle \
-            .github/actions/dependency-bump/update_dependencies.py \
-            README.md
+          git checkout -b "$BUMP_BRANCH"
           git commit -m "chore: bump dependency versions"
-          git push --force-with-lease origin "$BUMP_BRANCH"
+          git push origin "$BUMP_BRANCH"
 
       - name: Create pull request
-        if: steps.existing-pr.outputs.exists != 'true' && steps.changes.outputs.has_changes == 'true'
+        id: create-pr
+        if: steps.changes.outputs.has_changes == 'true'
         shell: bash
         run: |
           awk '
@@ -136,12 +135,23 @@ jobs:
             echo "Verification:"
             echo '- `bash .github/scripts/gradle-with-modmenu-fallback.sh buildReleaseJars`'
             echo
-            echo "This workflow will not create another dependency bump PR while this branch has an open PR."
+            echo "This PR will be replaced if a future run finds different dependency updates and the build passes."
           } > pull-request-body.md
 
-          gh pr create \
+          new_url="$(gh pr create \
             --repo "${{ github.repository }}" \
             --base "${{ github.event.repository.default_branch }}" \
             --head "$BUMP_BRANCH" \
             --title "chore: bump dependency versions" \
-            --body-file pull-request-body.md
+            --body-file pull-request-body.md)"
+          echo "url=$new_url" >> "$GITHUB_OUTPUT"
+
+      - name: Close superseded dependency bump PR
+        if: steps.create-pr.outcome == 'success' && steps.existing-pr.outputs.number != ''
+        shell: bash
+        env:
+          OLD_PR: ${{ steps.existing-pr.outputs.number }}
+          NEW_PR_URL: ${{ steps.create-pr.outputs.url }}
+        run: |
+          gh pr close "$OLD_PR" --repo "${{ github.repository }}" \
+            --comment "Superseded by $NEW_PR_URL with refreshed dependency versions."
