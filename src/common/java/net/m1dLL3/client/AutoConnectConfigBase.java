@@ -20,6 +20,7 @@ abstract class AutoConnectConfigBase {
 
     public boolean followManualJoins = true;
     public boolean intelligentRetry = true;
+    public boolean checkServerAvailability = true;
     public boolean retryUnknownFailures = false;
     public RetrySettings.Backoff backoff = RetrySettings.Backoff.FIXED;
     public int maxRetryDelaySeconds = MAX_RETRY_DELAY_SECONDS;
@@ -39,6 +40,11 @@ abstract class AutoConnectConfigBase {
     boolean intelligentRetryEnabled() {
         ServerProfile profile = profileFor(connectAddress());
         return profile != null && profile.overrideRetrySettings ? profile.intelligentRetry : intelligentRetry;
+    }
+
+    boolean availabilityCheckEnabled() {
+        ServerProfile profile = profileFor(connectAddress());
+        return profile != null && profile.overrideRetrySettings ? profile.checkServerAvailability : checkServerAvailability;
     }
 
     boolean retryUnknownFailuresEnabled() {
@@ -62,6 +68,7 @@ abstract class AutoConnectConfigBase {
         if (existing != null) return existing;
         ServerProfile profile = new ServerProfile(AutoConnectServerAddress.normalize(address), defaultRetrySettings());
         profile.intelligentRetry = intelligentRetry;
+        profile.checkServerAvailability = checkServerAvailability;
         profile.retryUnknownFailures = retryUnknownFailures;
         profiles.add(profile);
         return profile;
