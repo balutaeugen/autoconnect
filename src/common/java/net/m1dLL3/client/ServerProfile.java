@@ -5,6 +5,8 @@ final class ServerProfile {
     String name = "";
     boolean overrideRetrySettings;
     boolean retryOnFailure;
+    boolean intelligentRetry = true;
+    boolean retryUnknownFailures;
     int retryCount;
     int retryDelaySeconds = 3;
     RetrySettings.Backoff backoff = RetrySettings.Backoff.FIXED;
