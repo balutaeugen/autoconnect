@@ -20,6 +20,7 @@ sourceSets {
             include "net/m1dLL3/client/ServerProfile.java"
             include "net/m1dLL3/client/RetrySettings.java"
             include "net/m1dLL3/client/DisconnectReasonClassifier.java"
+            include "net/m1dLL3/client/AvailabilityRetryPolicy.java"
         }
     }
     test {
