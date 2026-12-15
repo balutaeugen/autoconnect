@@ -14,6 +14,7 @@ AutoConnect only changes the client-side connection flow. It does not bypass aut
 - Can use or clear the last connected server from the config screen
 - Optional retry-on-failure behavior
 - Configurable retry count, retry delay, and fixed, linear, or exponential retry backoff
+- Intelligent retry classification for temporary failures and server restrictions
 - Named server profiles with optional per-server retry settings
 - Optional automatic selection of the last manually joined server
 - Adds a Reconnect button to failed connection screens
@@ -29,6 +30,8 @@ AutoConnect only changes the client-side connection flow. It does not bypass aut
 | Retry on Failure | Allows AutoConnect to retry after a failed connection. | `false` |
 | Retry Count | Number of retry attempts after the first failed connection. | `0` |
 | Automatic Retry Timeout (in seconds) | Initial delay before an automatic retry. `0` retries immediately. | `3` |
+| Intelligent Retry | Stop on recognized permanent failures, such as bans or invalid sessions. | `true` |
+| Retry Unrecognized Failures | Allow retries when the disconnect reason cannot be classified. | `false` |
 | Retry Backoff | Fixed, linear, or exponential delay between retries. | Fixed |
 | Maximum Retry Delay | Upper limit on the retry delay (at least the initial delay). | 300 seconds |
 | Follow Manual Server Joins | Select manually joined servers as the default. | `true` |
