@@ -6,6 +6,7 @@ final class ServerProfile {
     boolean overrideRetrySettings;
     boolean retryOnFailure;
     boolean intelligentRetry = true;
+    boolean checkServerAvailability = true;
     boolean retryUnknownFailures;
     int retryCount;
     int retryDelaySeconds = 3;
