@@ -88,6 +88,12 @@ public abstract class DisconnectedScreenMixin extends Screen {
         }
     }
 
+    @Override
+    public void removed() {
+        AutoConnectState.cancelAutomaticRetry();
+        super.removed();
+    }
+
     @ModifyArg(
             method = "init",
             at = @At(
