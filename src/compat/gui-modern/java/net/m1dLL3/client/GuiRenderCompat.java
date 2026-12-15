@@ -20,7 +20,7 @@ final class GuiRenderCompat {
         }
 
         @Override
-        protected final void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+        public final void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
             extractCompatibleRenderState(graphics, 0, 0, 0.0F);
         }
 
