@@ -17,6 +17,8 @@ sourceSets {
             include "net/m1dLL3/client/AutoConnectConfigBase.java"
             include "net/m1dLL3/client/AutoConnectRetryCounters.java"
             include "net/m1dLL3/client/AutoConnectServerAddress.java"
+            include "net/m1dLL3/client/ServerProfile.java"
+            include "net/m1dLL3/client/RetrySettings.java"
         }
     }
     test {
