@@ -1,11 +1,9 @@
 package net.m1dLL3.client;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.network.chat.Component;
 
-public class AutoConnectRetryWidget extends StringWidget {
+public class AutoConnectRetryWidget extends GuiRenderCompat.TextWidget {
     private long displayedSeconds = -1L;
     private final Runnable retryReady;
 
@@ -21,9 +19,8 @@ public class AutoConnectRetryWidget extends StringWidget {
     }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float partialTick) {
+    protected void beforeExtractRenderState() {
         updateMessage();
-        super.extractWidgetRenderState(extractor, mouseX, mouseY, partialTick);
     }
 
     public void refresh() {
