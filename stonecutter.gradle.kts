@@ -1,4 +1,4 @@
 plugins {
     id("dev.kikugie.stonecutter")
 }
-stonecutter active "fabric-26.3"
+stonecutter active "fabric-26.4"
