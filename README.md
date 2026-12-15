@@ -13,7 +13,9 @@ AutoConnect only changes the client-side connection flow. It does not bypass aut
 - Lets you manually edit the saved server address
 - Can use or clear the last connected server from the config screen
 - Optional retry-on-failure behavior
-- Configurable retry count and retry delay
+- Configurable retry count, retry delay, and fixed, linear, or exponential retry backoff
+- Named server profiles with optional per-server retry settings
+- Optional automatic selection of the last manually joined server
 - Adds a Reconnect button to failed connection screens
 - Client-side only
 - Supports Fabric
@@ -26,7 +28,14 @@ AutoConnect only changes the client-side connection flow. It does not bypass aut
 | Server Address | The server AutoConnect should join. If this is empty, AutoConnect can use the last connected server when one has been remembered. | Empty |
 | Retry on Failure | Allows AutoConnect to retry after a failed connection. | `false` |
 | Retry Count | Number of retry attempts after the first failed connection. | `0` |
-| Automatic Retry Timeout (in seconds) | Delay before an automatic retry. `0` retries immediately. | `3` |
+| Automatic Retry Timeout (in seconds) | Initial delay before an automatic retry. `0` retries immediately. | `3` |
+| Retry Backoff | Fixed, linear, or exponential delay between retries. | Fixed |
+| Maximum Retry Delay | Upper limit on the retry delay (at least the initial delay). | 300 seconds |
+| Follow Manual Server Joins | Select manually joined servers as the default. | `true` |
+
+## Server Profiles
+
+Open the configuration screen, add an address in **Server Profiles**, save, and reopen the screen to edit its profile. Each profile has a name and can inherit global retry settings or override the retry count, delay, and backoff. Enter a profile's address in **Connection → Server Address** to select it as the default; disable Follow Manual Server Joins to keep that selection. Manual joins are remembered as profiles. Existing configuration files are migrated automatically without losing the saved address or retry settings.
 
 ## Disconnect Screen
 

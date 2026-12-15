@@ -29,7 +29,7 @@ public class JoinMultiplayerScreenMixin {
     private void rememberJoinedServer(ServerData server, CallbackInfo ci) {
         if (server != null) {
             AutoConnectState.beginManualConnectionAttempt();
-            AutoConnectConfig.get().useServerForAutoConnect(server.ip);
+            AutoConnectConfig.get().rememberManualJoin(server.ip);
         }
     }
 }

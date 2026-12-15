@@ -62,6 +62,8 @@ public final class AutoConnectState {
     }
 
     public static void beginManualConnectionAttempt() {
+        cancelAutomaticRetry();
+        RETRY_COUNTERS.manualJoin().reset();
         beginConnectionAttempt(RETRY_COUNTERS.manualJoin(), false);
     }
 
@@ -121,7 +123,7 @@ public final class AutoConnectState {
             return;
         }
 
-        retryAtMillis = System.currentTimeMillis() + (config.retryDelaySeconds * 1000L);
+        retryAtMillis = System.currentTimeMillis() + config.retrySettings().delayMillis(activeAttemptCounter.attempts());
     }
 
     public static void cancelAutomaticRetry() {
@@ -159,7 +161,7 @@ public final class AutoConnectState {
         AutoConnectConfig config = AutoConnectConfig.get();
         return !connectedSuccessfully
                 && automaticRetryAllowedForActiveAttempt
-                && config.retryOnFailure
+                && config.retrySettings().enabled()
                 && canRetry(config, activeAttemptCounter);
     }
 

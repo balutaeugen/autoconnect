@@ -1,11 +1,16 @@
 package net.m1dLL3.client;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+
 abstract class AutoConnectConfigBase {
-    public static final int CURRENT_CONFIG_VERSION = 1;
+    public static final int CURRENT_CONFIG_VERSION = 2;
     public static final int MAX_RETRY_COUNT = 99;
     public static final int MAX_RETRY_DELAY_SECONDS = 300;
 
-    public int configVersion = CURRENT_CONFIG_VERSION;
+    public int configVersion = 1; // Also detects legacy JSON without a version field.
     public boolean enabled = true;
     public String serverAddress = "";
     public String lastServerAddress = "";
@@ -13,7 +18,51 @@ abstract class AutoConnectConfigBase {
     public int retryCount = 0;
     public int retryDelaySeconds = 3;
 
+    public boolean followManualJoins = true;
+    public RetrySettings.Backoff backoff = RetrySettings.Backoff.FIXED;
+    public int maxRetryDelaySeconds = MAX_RETRY_DELAY_SECONDS;
+    List<ServerProfile> profiles = new ArrayList<>();
+
     public abstract void save();
+
+    RetrySettings defaultRetrySettings() {
+        return new RetrySettings(retryOnFailure, retryCount, retryDelaySeconds, backoff, maxRetryDelaySeconds);
+    }
+
+    RetrySettings retrySettings() {
+        ServerProfile profile = profileFor(connectAddress());
+        return profile != null && profile.overrideRetrySettings ? profile.retrySettings() : defaultRetrySettings();
+    }
+
+    ServerProfile profileFor(String address) {
+        String normalized = AutoConnectServerAddress.normalize(address);
+        if (profiles == null || normalized.isBlank()) return null;
+        for (ServerProfile profile : profiles) {
+            if (profile != null && normalized.equalsIgnoreCase(profile.address)) return profile;
+        }
+        return null;
+    }
+
+    ServerProfile ensureProfile(String address) {
+        if (!AutoConnectServerAddress.isUsable(address)) return null;
+        if (profiles == null) profiles = new ArrayList<>();
+        ServerProfile existing = profileFor(address);
+        if (existing != null) return existing;
+        ServerProfile profile = new ServerProfile(AutoConnectServerAddress.normalize(address), defaultRetrySettings());
+        profiles.add(profile);
+        return profile;
+    }
+
+    void removeProfile(ServerProfile profile) {
+        if (!profiles.remove(profile)) return;
+        if (profile.address.equalsIgnoreCase(serverAddress)) serverAddress = "";
+        if (profile.address.equalsIgnoreCase(lastServerAddress)) lastServerAddress = "";
+    }
+
+    public void rememberManualJoin(String address) {
+        if (followManualJoins) useServerForAutoConnect(address);
+        else rememberServer(address);
+    }
 
     public void rememberServer(String address) {
         if (!AutoConnectServerAddress.isUsable(address)) {
@@ -21,7 +70,9 @@ abstract class AutoConnectConfigBase {
         }
 
         String trimmedAddress = AutoConnectServerAddress.normalize(address);
-        if (trimmedAddress.equals(lastServerAddress)) {
+        boolean added = profileFor(trimmedAddress) == null;
+        ensureProfile(trimmedAddress);
+        if (!added && trimmedAddress.equals(lastServerAddress)) {
             return;
         }
 
@@ -35,7 +86,9 @@ abstract class AutoConnectConfigBase {
         }
 
         String trimmedAddress = AutoConnectServerAddress.normalize(address);
-        if (trimmedAddress.equals(serverAddress) && trimmedAddress.equals(lastServerAddress)) {
+        boolean added = profileFor(trimmedAddress) == null;
+        ensureProfile(trimmedAddress);
+        if (!added && trimmedAddress.equals(serverAddress) && trimmedAddress.equals(lastServerAddress)) {
             return;
         }
 
@@ -77,7 +130,8 @@ abstract class AutoConnectConfigBase {
 
     boolean sanitize() {
         boolean changed = false;
-        if (configVersion != CURRENT_CONFIG_VERSION) {
+        boolean migrateProfiles = configVersion < 2;
+        if (configVersion < CURRENT_CONFIG_VERSION) {
             configVersion = CURRENT_CONFIG_VERSION;
             changed = true;
         }
@@ -112,6 +166,39 @@ abstract class AutoConnectConfigBase {
         int sanitizedRetryDelaySeconds = Math.max(0, Math.min(MAX_RETRY_DELAY_SECONDS, retryDelaySeconds));
         if (retryDelaySeconds != sanitizedRetryDelaySeconds) {
             retryDelaySeconds = sanitizedRetryDelaySeconds;
+            changed = true;
+        }
+
+        RetrySettings defaults = defaultRetrySettings();
+        if (backoff != defaults.backoff() || maxRetryDelaySeconds != defaults.maxDelaySeconds()) {
+            backoff = defaults.backoff();
+            maxRetryDelaySeconds = defaults.maxDelaySeconds();
+            changed = true;
+        }
+
+        if (profiles == null) {
+            profiles = new ArrayList<>();
+            changed = true;
+        }
+
+        var seen = new HashSet<String>();
+        var iterator = profiles.iterator();
+        while (iterator.hasNext()) {
+            ServerProfile profile = iterator.next();
+            if (profile == null || !AutoConnectServerAddress.isUsable(profile.address)) {
+                iterator.remove();
+                changed = true;
+                continue;
+            }
+            changed |= profile.sanitize();
+            if (!seen.add(profile.address.toLowerCase(Locale.ROOT))) {
+                iterator.remove();
+                changed = true;
+            }
+        }
+        if (migrateProfiles) {
+            ensureProfile(serverAddress);
+            ensureProfile(lastServerAddress);
             changed = true;
         }
 
