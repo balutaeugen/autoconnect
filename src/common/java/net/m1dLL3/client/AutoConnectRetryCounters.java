@@ -39,11 +39,12 @@ final class AutoConnectRetryCounters {
         }
 
         boolean canAttempt(AutoConnectConfigBase config) {
-            if (!config.retryOnFailure && attempts > 0) {
+            RetrySettings settings = config.retrySettings();
+            if (!settings.enabled() && attempts > 0) {
                 return false;
             }
 
-            return !config.retryOnFailure || attempts < 1 + config.retryCount;
+            return !settings.enabled() || attempts < 1 + settings.count();
         }
     }
 }
