@@ -90,6 +90,11 @@ public final class AutoConnectClothConfigScreenFactory {
                 .setTooltip(Component.translatable("text.autoconnect.intelligent_retry"))
                 .setSaveConsumer(value -> config.intelligentRetry = value)
                 .build());
+        category.addEntry(entries.startBooleanToggle(Component.translatable("option.autoconnect.check_availability"), config.checkServerAvailability)
+                .setDefaultValue(true)
+                .setTooltip(Component.translatable("text.autoconnect.check_availability"))
+                .setSaveConsumer(value -> config.checkServerAvailability = value)
+                .build());
         category.addEntry(entries.startBooleanToggle(Component.translatable("option.autoconnect.retry_unknown"), config.retryUnknownFailures)
                 .setDefaultValue(false)
                 .setSaveConsumer(value -> config.retryUnknownFailures = value)
@@ -143,6 +148,11 @@ public final class AutoConnectClothConfigScreenFactory {
         category.addEntry(entries.startBooleanToggle(Component.translatable("option.autoconnect.intelligent_retry"), profile.intelligentRetry)
                 .setDefaultValue(true)
                 .setSaveConsumer(value -> profile.intelligentRetry = value)
+                .build());
+        category.addEntry(entries.startBooleanToggle(Component.translatable("option.autoconnect.check_availability"), profile.checkServerAvailability)
+                .setDefaultValue(true)
+                .setTooltip(Component.translatable("text.autoconnect.check_availability"))
+                .setSaveConsumer(value -> profile.checkServerAvailability = value)
                 .build());
         category.addEntry(entries.startBooleanToggle(Component.translatable("option.autoconnect.retry_unknown"), profile.retryUnknownFailures)
                 .setDefaultValue(false)
