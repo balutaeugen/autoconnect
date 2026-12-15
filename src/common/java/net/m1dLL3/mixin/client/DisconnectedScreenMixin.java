@@ -69,8 +69,7 @@ public abstract class DisconnectedScreenMixin extends Screen {
             AutoConnectState.prepareDisconnectedRetry();
             AutoConnectRetryWidget retryMessage = new AutoConnectRetryWidget(
                     AutoConnectState.disconnectedRetryMessage(),
-                    font,
-                    () -> AutoConnectState.tickDisconnectedRetry(multiplayerScreen));
+                    font);
             retryMessage.setMaxWidth(width - 50);
             autoConnect$retryMessage = retryMessage;
             layout.addChild(retryMessage);
@@ -78,8 +77,9 @@ public abstract class DisconnectedScreenMixin extends Screen {
         }
     }
 
-    @Inject(method = "tick", at = @At("HEAD"), require = 0)
-    private void tickAutoConnectRetry(CallbackInfo ci) {
+    @Override
+    public void tick() {
+        super.tick();
         if (parent instanceof JoinMultiplayerScreen multiplayerScreen) {
             AutoConnectState.tickDisconnectedRetry(multiplayerScreen);
             if (autoConnect$retryMessage != null) {
