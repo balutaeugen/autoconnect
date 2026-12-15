@@ -85,6 +85,15 @@ public final class AutoConnectClothConfigScreenFactory {
                 .setSaveConsumer(value -> config.retryDelaySeconds = Math.max(0, value))
                 .build());
 
+        category.addEntry(entries.startBooleanToggle(Component.translatable("option.autoconnect.intelligent_retry"), config.intelligentRetry)
+                .setDefaultValue(true)
+                .setTooltip(Component.translatable("text.autoconnect.intelligent_retry"))
+                .setSaveConsumer(value -> config.intelligentRetry = value)
+                .build());
+        category.addEntry(entries.startBooleanToggle(Component.translatable("option.autoconnect.retry_unknown"), config.retryUnknownFailures)
+                .setDefaultValue(false)
+                .setSaveConsumer(value -> config.retryUnknownFailures = value)
+                .build());
         category.addEntry(entries.startEnumSelector(Component.translatable("option.autoconnect.backoff"), RetrySettings.Backoff.class, config.backoff)
                 .setDefaultValue(RetrySettings.Backoff.FIXED)
                 .setSaveConsumer(value -> config.backoff = value)
@@ -130,6 +139,14 @@ public final class AutoConnectClothConfigScreenFactory {
         category.addEntry(entries.startIntField(Component.translatable("option.autoconnect.retry_delay_seconds"), profile.retryDelaySeconds)
                 .setDefaultValue(3).setMin(0).setMax(AutoConnectConfig.MAX_RETRY_DELAY_SECONDS)
                 .setSaveConsumer(value -> profile.retryDelaySeconds = value)
+                .build());
+        category.addEntry(entries.startBooleanToggle(Component.translatable("option.autoconnect.intelligent_retry"), profile.intelligentRetry)
+                .setDefaultValue(true)
+                .setSaveConsumer(value -> profile.intelligentRetry = value)
+                .build());
+        category.addEntry(entries.startBooleanToggle(Component.translatable("option.autoconnect.retry_unknown"), profile.retryUnknownFailures)
+                .setDefaultValue(false)
+                .setSaveConsumer(value -> profile.retryUnknownFailures = value)
                 .build());
         category.addEntry(entries.startEnumSelector(Component.translatable("option.autoconnect.backoff"), RetrySettings.Backoff.class, profile.backoff)
                 .setDefaultValue(RetrySettings.Backoff.FIXED)
