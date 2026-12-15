@@ -4,7 +4,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 
 public class AutoConnectRetryWidget extends GuiRenderCompat.TextWidget {
-    private long displayedSeconds = -1L;
+    private Component displayedMessage;
     private final Runnable retryReady;
 
     public AutoConnectRetryWidget(Component message, Font font) {
@@ -15,7 +15,7 @@ public class AutoConnectRetryWidget extends GuiRenderCompat.TextWidget {
     public AutoConnectRetryWidget(Component message, Font font, Runnable retryReady) {
         super(message, font);
         this.retryReady = retryReady;
-        updateMessage();
+        displayedMessage = message;
     }
 
     @Override
@@ -28,18 +28,11 @@ public class AutoConnectRetryWidget extends GuiRenderCompat.TextWidget {
     }
 
     private void updateMessage() {
-        long seconds = AutoConnectState.disconnectedRetrySeconds();
-        if (seconds == displayedSeconds) {
-            if (seconds == 0L) {
-                retryReady.run();
-            }
-            return;
-        }
-
-        displayedSeconds = seconds;
-        setMessage(AutoConnectState.disconnectedRetryMessage());
-        if (seconds == 0L) {
-            retryReady.run();
+        retryReady.run();
+        Component message = AutoConnectState.disconnectedRetryMessage();
+        if (!message.equals(displayedMessage)) {
+            displayedMessage = message;
+            setMessage(message);
         }
     }
 }
