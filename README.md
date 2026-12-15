@@ -15,6 +15,7 @@ AutoConnect only changes the client-side connection flow. It does not bypass aut
 - Optional retry-on-failure behavior
 - Configurable retry count, retry delay, and fixed, linear, or exponential retry backoff
 - Intelligent retry classification for temporary failures and server restrictions
+- Asynchronous server availability checks after offline failures
 - Named server profiles with optional per-server retry settings
 - Optional automatic selection of the last manually joined server
 - Adds a Reconnect button to failed connection screens
@@ -31,6 +32,7 @@ AutoConnect only changes the client-side connection flow. It does not bypass aut
 | Retry Count | Number of retry attempts after the first failed connection. | `0` |
 | Automatic Retry Timeout (in seconds) | Initial delay before an automatic retry. `0` retries immediately. | `3` |
 | Intelligent Retry | Stop on recognized permanent failures, such as bans or invalid sessions. | `true` |
+| Check Server Availability | Probe server-list status after an offline failure before retrying. | `true` |
 | Retry Unrecognized Failures | Allow retries when the disconnect reason cannot be classified. | `false` |
 | Retry Backoff | Fixed, linear, or exponential delay between retries. | Fixed |
 | Maximum Retry Delay | Upper limit on the retry delay (at least the initial delay). | 300 seconds |
@@ -39,6 +41,10 @@ AutoConnect only changes the client-side connection flow. It does not bypass aut
 ## Server Profiles
 
 Open the configuration screen, add an address in **Server Profiles**, save, and reopen the screen to edit its profile. Each profile has a name and can inherit global retry settings or override the retry count, delay, and backoff. Enter a profile's address in **Connection → Server Address** to select it as the default; disable Follow Manual Server Joins to keep that selection. Manual joins are remembered as profiles. Existing configuration files are migrated automatically without losing the saved address or retry settings.
+
+## Availability Checks
+
+After a recognized offline failure, AutoConnect checks the server using Minecraft's normal status protocol and DNS/SRV resolution. Status checks do not count as login attempts. The client waits for a response and tries again at five-second intervals, with at most three probes per scheduled retry. If no response is received, a normal retry is attempted so that servers with status queries disabled still work. Leaving the disconnect screen cancels pending retries and probes.
 
 ## Disconnect Screen
 
