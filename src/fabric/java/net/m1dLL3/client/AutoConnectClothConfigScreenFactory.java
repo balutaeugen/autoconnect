@@ -6,15 +6,25 @@ import me.shedaniel.clothconfig2.api.ConfigEntryBuilder;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public final class AutoConnectClothConfigScreenFactory {
     private final AutoConnectConfig config = AutoConnectConfig.get();
 
     public Screen getConfigScreen(Screen parent) {
+        List<ServerProfile> removedProfiles = new ArrayList<>();
+        String[] newAddress = {""};
         ConfigBuilder builder = ConfigBuilder.create()
                 .setParentScreen(parent)
                 .setTitle(Component.translatable("title.autoconnect.config"))
                 .transparentBackground()
-                .setSavingRunnable(config::save);
+                .setSavingRunnable(() -> {
+                    removedProfiles.forEach(config::removeProfile);
+                    config.ensureProfile(config.serverAddress);
+                    config.ensureProfile(newAddress[0]);
+                    config.save();
+                });
 
         ConfigEntryBuilder entries = builder.entryBuilder();
         ConfigCategory category = builder.getOrCreateCategory(Component.translatable("category.autoconnect.connection"));
@@ -36,6 +46,12 @@ public final class AutoConnectClothConfigScreenFactory {
                         Component.translatable("text.autoconnect.server_address.blank"),
                         lastServerDescription())
                 .setSaveConsumer(value -> config.serverAddress = value == null ? "" : value.trim())
+                .build());
+
+        category.addEntry(entries.startBooleanToggle(Component.translatable("option.autoconnect.follow_manual_joins"), config.followManualJoins)
+                .setDefaultValue(true)
+                .setTooltip(Component.translatable("text.autoconnect.follow_manual_joins"))
+                .setSaveConsumer(value -> config.followManualJoins = value)
                 .build());
 
         var retryOnFailure = entries.startBooleanToggle(Component.translatable("option.autoconnect.retry_on_failure"), config.retryOnFailure)
@@ -69,7 +85,65 @@ public final class AutoConnectClothConfigScreenFactory {
                 .setSaveConsumer(value -> config.retryDelaySeconds = Math.max(0, value))
                 .build());
 
+        category.addEntry(entries.startEnumSelector(Component.translatable("option.autoconnect.backoff"), RetrySettings.Backoff.class, config.backoff)
+                .setDefaultValue(RetrySettings.Backoff.FIXED)
+                .setSaveConsumer(value -> config.backoff = value)
+                .build());
+        category.addEntry(entries.startIntField(Component.translatable("option.autoconnect.max_retry_delay"), config.maxRetryDelaySeconds)
+                .setDefaultValue(AutoConnectConfig.MAX_RETRY_DELAY_SECONDS)
+                .setMin(0).setMax(AutoConnectConfig.MAX_RETRY_DELAY_SECONDS)
+                .setSaveConsumer(value -> config.maxRetryDelaySeconds = value)
+                .build());
+
+        ConfigCategory profiles = builder.getOrCreateCategory(Component.translatable("category.autoconnect.profiles"));
+        profiles.addEntry(entries.startTextDescription(Component.translatable("text.autoconnect.profiles")).build());
+        profiles.addEntry(entries.startStrField(Component.translatable("option.autoconnect.add_profile"), "")
+                .setDefaultValue("")
+                .setSaveConsumer(value -> newAddress[0] = value)
+                .build());
+        for (ServerProfile profile : config.profiles) {
+            ConfigCategory profileCategory = builder.getOrCreateCategory(Component.translatable(
+                    "category.autoconnect.profile", profile.name, profile.address));
+            addProfileEntries(profileCategory, entries, profile, removedProfiles);
+        }
+
         return builder.build();
+    }
+
+    private void addProfileEntries(ConfigCategory category, ConfigEntryBuilder entries, ServerProfile profile, List<ServerProfile> removedProfiles) {
+        category.addEntry(entries.startStrField(Component.translatable("option.autoconnect.profile_name"), profile.name)
+                .setDefaultValue(profile.address)
+                .setSaveConsumer(value -> profile.name = value)
+                .build());
+        category.addEntry(entries.startBooleanToggle(Component.translatable("option.autoconnect.profile_override_retry"), profile.overrideRetrySettings)
+                .setDefaultValue(false)
+                .setSaveConsumer(value -> profile.overrideRetrySettings = value)
+                .build());
+        category.addEntry(entries.startBooleanToggle(Component.translatable("option.autoconnect.retry_on_failure"), profile.retryOnFailure)
+                .setDefaultValue(false)
+                .setSaveConsumer(value -> profile.retryOnFailure = value)
+                .build());
+        category.addEntry(entries.startIntField(Component.translatable("option.autoconnect.retry_count"), profile.retryCount)
+                .setDefaultValue(0).setMin(0).setMax(AutoConnectConfig.MAX_RETRY_COUNT)
+                .setSaveConsumer(value -> profile.retryCount = value)
+                .build());
+        category.addEntry(entries.startIntField(Component.translatable("option.autoconnect.retry_delay_seconds"), profile.retryDelaySeconds)
+                .setDefaultValue(3).setMin(0).setMax(AutoConnectConfig.MAX_RETRY_DELAY_SECONDS)
+                .setSaveConsumer(value -> profile.retryDelaySeconds = value)
+                .build());
+        category.addEntry(entries.startEnumSelector(Component.translatable("option.autoconnect.backoff"), RetrySettings.Backoff.class, profile.backoff)
+                .setDefaultValue(RetrySettings.Backoff.FIXED)
+                .setSaveConsumer(value -> profile.backoff = value)
+                .build());
+        category.addEntry(entries.startIntField(Component.translatable("option.autoconnect.max_retry_delay"), profile.maxRetryDelaySeconds)
+                .setDefaultValue(AutoConnectConfig.MAX_RETRY_DELAY_SECONDS)
+                .setMin(0).setMax(AutoConnectConfig.MAX_RETRY_DELAY_SECONDS)
+                .setSaveConsumer(value -> profile.maxRetryDelaySeconds = value)
+                .build());
+        category.addEntry(entries.startBooleanToggle(Component.translatable("option.autoconnect.remove_profile"), false)
+                .setDefaultValue(false)
+                .setSaveConsumer(value -> { if (value) removedProfiles.add(profile); })
+                .build());
     }
 
     private Component lastServerDescription() {
