@@ -147,6 +147,7 @@ public class AutoConnectConfigScreen extends Screen {
 
     private void saveConfig() {
         config.serverAddress = serverAddress.getValue().trim();
+        config.ensureProfile(config.serverAddress);
         config.retryCount = parseClampedInt(retryCount.getValue(), 0, AutoConnectConfig.MAX_RETRY_COUNT);
         config.retryDelaySeconds = parseClampedInt(retryDelaySeconds.getValue(), 0, AutoConnectConfig.MAX_RETRY_DELAY_SECONDS);
         config.save();
