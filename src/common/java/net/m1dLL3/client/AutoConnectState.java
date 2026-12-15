@@ -8,6 +8,9 @@ import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.chat.Component;
 
 import java.lang.reflect.InvocationTargetException;
+import java.util.concurrent.Future;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.CancellationException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -18,6 +21,9 @@ public final class AutoConnectState {
     private static DisconnectReasonClassifier.Reason lastFailure = DisconnectReasonClassifier.Reason.UNKNOWN;
     private static String activeAddress = "";
     private static long retryAtMillis = -1L;
+    private static Future<Boolean> availabilityProbe;
+    private static long probeDeadlineMillis;
+    private static int completedProbes;
     private static boolean connectionAttemptInProgress;
     private static boolean connectedSuccessfully;
     private static boolean automaticRetryAllowedForActiveAttempt = true;
@@ -147,6 +153,11 @@ public final class AutoConnectState {
 
     public static void cancelAutomaticRetry() {
         retryAtMillis = -1L;
+        if (availabilityProbe != null) {
+            availabilityProbe.cancel(true);
+            availabilityProbe = null;
+        }
+        completedProbes = 0;
     }
 
     public static void tickDisconnectedRetry(JoinMultiplayerScreen screen) {
@@ -154,13 +165,53 @@ public final class AutoConnectState {
             return;
         }
 
-        if (millisUntilRetry() <= 0L) {
+        AutoConnectConfig config = AutoConnectConfig.get();
+        if (!failureAllowsRetry(config) || !canRetry(config, activeAttemptCounter)
+                || !automaticRetryAllowedForActiveAttempt) {
+            cancelAutomaticRetry();
+            return;
+        }
+
+        if (availabilityProbe != null) {
+            if (!availabilityProbe.isDone() && System.currentTimeMillis() < probeDeadlineMillis) return;
+            boolean responded = false;
+            try {
+                if (availabilityProbe.isDone()) responded = availabilityProbe.get();
+                else availabilityProbe.cancel(true);
+            } catch (ExecutionException | CancellationException ignored) {
+                // No positive status response; bounded fallback below.
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+                cancelAutomaticRetry();
+                return;
+            }
+            availabilityProbe = null;
+            completedProbes++;
+            if (AvailabilityRetryPolicy.shouldConnect(responded, completedProbes)) {
+                retryDisconnected(screen);
+            } else {
+                retryAtMillis = System.currentTimeMillis() + AvailabilityRetryPolicy.PROBE_INTERVAL_MILLIS;
+            }
+            return;
+        }
+
+        if (millisUntilRetry() > 0L) return;
+        if (AvailabilityRetryPolicy.shouldProbe(config.availabilityCheckEnabled(), lastFailure)) {
+            availabilityProbe = ServerAvailabilityMonitor.check(activeAddress);
+            probeDeadlineMillis = System.currentTimeMillis() + AvailabilityRetryPolicy.PROBE_TIMEOUT_MILLIS;
+        } else {
             retryDisconnected(screen);
         }
     }
 
     public static Component disconnectedRetryMessage() {
+        if (availabilityProbe != null) {
+            return Component.translatable("text.autoconnect.checking_availability");
+        }
         long seconds = disconnectedRetrySeconds();
+        if (completedProbes > 0) {
+            return Component.translatable("text.autoconnect.availability_countdown", seconds);
+        }
         if (seconds == 0L) {
             return Component.translatable("text.autoconnect.reconnecting");
         }
