@@ -20,7 +20,7 @@ final class GuiRenderCompat {
         }
 
         @Override
-        protected final void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        public final void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
             extractCompatibleRenderState(graphics, mouseX, mouseY, partialTick);
         }
 
