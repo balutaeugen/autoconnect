@@ -47,9 +47,9 @@ config/autoconnect.json
 ## Compatibility
 
 <!-- autoconnect:compatibility:start -->
-AutoConnect supports Minecraft `26.2`, `26.3`.
+AutoConnect supports Minecraft `26.2`, `26.3`, `26.4`.
 
-- Fabric: `26.2`, `26.3`
+- Fabric: `26.2`, `26.3`, `26.4`
 <!-- autoconnect:compatibility:end -->
 
 Current releases support Fabric only. Minecraft 26.1.x, Forge, NeoForge, and Quilt are no longer supported.
@@ -90,6 +90,7 @@ The generated release jars are named with the loader first, then the mod version
 <!-- autoconnect:artifact-examples:start -->
 autoconnect-fabric-26.9.1-26.2.jar
 autoconnect-fabric-26.9.1-26.3.jar
+autoconnect-fabric-26.9.1-26.4.jar
 <!-- autoconnect:artifact-examples:end -->
 ```
 
@@ -98,13 +99,13 @@ autoconnect-fabric-26.9.1-26.3.jar
 Launch Fabric for a supported Minecraft version:
 
 ```sh
-gradle launchFabric26_3
+gradle launchFabric26_4
 ```
 
 Build and launch from a specific subproject:
 
 ```sh
-gradle :fabric-26.3:buildJarAndRunClient
+gradle :fabric-26.4:buildJarAndRunClient
 ```
 
 Print the configured Minecraft dependency matrix:
