@@ -7,7 +7,7 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath 'net.fabricmc:fabric-loom:1.19.7'
+        classpath 'net.fabricmc:fabric-loom:1.20.2'
     }
 }
 

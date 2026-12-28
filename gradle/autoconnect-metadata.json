@@ -4,7 +4,7 @@
   "javaVersion": 25,
   "environment": "client",
   "dependencyVersions": {
-    "asm": "9.10.1",
+    "asm": "9.11.1",
     "fabricLoader": "0.20.1",
     "spongeMixin": "0.17.5+mixin.0.8.7"
   },
@@ -18,11 +18,11 @@
           "minecraftVersions": [
             "26.2"
           ],
-          "modMenu": "20.0.1",
-          "modMenuArtifact": "njXb639R",
-          "modMenuDependency": ">=20.0.1",
-          "clothConfig": "26.2.155",
-          "clothConfigDependency": ">=26.2.155"
+          "modMenu": "20.0.5",
+          "modMenuArtifact": "tYTaNv6M",
+          "modMenuDependency": ">=20.0.5",
+          "clothConfig": "26.2.171",
+          "clothConfigDependency": ">=26.2.171"
         },
         "26.3": {
           "minecraftDependency": "26.3",
@@ -42,9 +42,9 @@
           "minecraftVersions": [
             "26.4"
           ],
-          "modMenu": "22.0.0-rc.1",
-          "modMenuArtifact": "hlDwy5VJ",
-          "modMenuDependency": ">=22.0.0-rc.1",
+          "modMenu": "22.0.0-rc.3",
+          "modMenuArtifact": "YGfRZrvk",
+          "modMenuDependency": ">=22.0.0-rc.3",
           "clothConfig": "26.4.173",
           "clothConfigDependency": ">=26.4.173"
         }
