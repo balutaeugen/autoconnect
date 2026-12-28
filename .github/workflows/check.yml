@@ -43,3 +43,6 @@ jobs:
 
       - name: Check
         run: bash .github/scripts/gradle-with-modmenu-fallback.sh checkReadmeGeneratedContent checkAllMinecraftVersions :unit-tests:test
+
+      - name: Check Minecraft 26.4.1 compatibility
+        run: bash .github/scripts/gradle-with-modmenu-fallback.sh :fabric-26.4:build -PcompatibilityMinecraftVersion=26.4.1
