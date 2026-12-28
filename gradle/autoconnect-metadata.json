@@ -37,10 +37,11 @@
           "clothConfigDependency": ">=26.3.172"
         },
         "26.4": {
-          "minecraftDependency": "26.4",
+          "minecraftDependency": "~26.4.0",
           "minecraftLabel": "26.4",
           "minecraftVersions": [
-            "26.4"
+            "26.4",
+            "26.4.1"
           ],
           "modMenu": "22.0.0-rc.3",
           "modMenuArtifact": "YGfRZrvk",

@@ -65,9 +65,9 @@ config/autoconnect.json
 ## Compatibility
 
 <!-- autoconnect:compatibility:start -->
-AutoConnect supports Minecraft `26.2`, `26.3`, `26.4`.
+AutoConnect supports Minecraft `26.2`, `26.3`, `26.4`, `26.4.1`.
 
-- Fabric: `26.2`, `26.3`, `26.4`
+- Fabric: `26.2`, `26.3`, `26.4`, `26.4.1`
 <!-- autoconnect:compatibility:end -->
 
 Current releases support Fabric only. Minecraft 26.1.x, Forge, NeoForge, and Quilt are no longer supported.

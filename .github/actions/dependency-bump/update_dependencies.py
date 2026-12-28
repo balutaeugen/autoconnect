@@ -272,8 +272,9 @@ def main():
     update_regex("fabric/fabric.gradle", r"(classpath 'net\.fabricmc:fabric-loom:)[^']+'", lambda match: f"{match.group(1)}{fabric_loom}'", "Fabric Loom", dry_run)
     for minecraft_version in metadata["loaders"]["fabric"]["targets"]:
         label = f"Fabric {minecraft_version}"
+        supported_versions = set(metadata["loaders"]["fabric"]["targets"][minecraft_version]["minecraftVersions"])
         compatible = [release for release in mod_menu_modrinth_versions
-                      if minecraft_version in release.get("game_versions", [])
+                      if supported_versions.issubset(release.get("game_versions", []))
                       and "fabric" in release.get("loaders", [])]
         if not compatible:
             raise RuntimeError(f"No compatible Mod Menu release for {label}")

@@ -26,6 +26,12 @@ configureAutoconnectJava(project)
 
 def minecraftVersion = stonecutter.current.version
 def minecraftConfig = autoconnectLoaderTarget("fabric", minecraftVersion)
+// Compile shared release targets against an explicitly supported patch for CI or local testing.
+def compatibilityVersion = providers.gradleProperty("compatibilityMinecraftVersion").orNull
+if (compatibilityVersion != null && !autoconnectMetadata().loaders.fabric.targets.values().any { it.minecraftVersions.contains(compatibilityVersion) }) {
+    throw new GradleException("Unsupported compatibility Minecraft version: ${compatibilityVersion}")
+}
+def compileMinecraftVersion = minecraftConfig.minecraftVersions.contains(compatibilityVersion) ? compatibilityVersion : minecraftVersion
 def dependencyVersions = autoconnectMetadata().dependencyVersions
 // Only the widget rendering bridge differs between the two GUI API generations.
 def guiApi = minecraftVersion in ["26.2", "26.3"] ? "legacy" : "modern"
@@ -97,7 +103,7 @@ repositories {
 }
 
 dependencies {
-    minecraft "com.mojang:minecraft:${minecraftVersion}"
+    minecraft "com.mojang:minecraft:${compileMinecraftVersion}"
     mappings loom.layered {
         mappings(rootProject.file("gradle/identity-mappings.tiny")) {
             fallbackNamespaces("official", "named")
